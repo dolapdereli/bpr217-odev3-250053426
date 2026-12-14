@@ -1,0 +1,104 @@
+import cihaz.*;
+import hata.*;
+
+public class Main {
+    public static void main(String[] args) {
+        //Adım: Kimlik bilgisi
+        System.out.println("BPR217 Ödev 3 | Samet eren Gürpınar | 250053426");
+        System.out.println("--------------------------------------------------");
+
+        EvYoneticisi evYoneticisi = new EvYoneticisi();
+
+        //Adım: Her türden en az bir, toplam en az 6 cihaz oluşturma (kısa yapıcı kullanımı dahil)
+        AkilliLamba salonLambasi = new AkilliLamba("AE-1001", "Tavan Lambası", 60); // Kısa yapıcı (Oda: Salon)
+        AkilliLamba yatakOdasiLambasi = new AkilliLamba("AE-1002", "Abajur", "Yatak Odası", 40);
+        Klima salonKlimasi = new Klima("AE-2001", "İnverter Klima", 1500); // Kısa yapıcı (Oda: Salon)
+        CamasirMakinesi camasirMakinesi = new CamasirMakinesi("AE-3001", "Çamaşır Makinesi", "Banyo", 1200);
+        Firin ankastreFirin = new Firin("AE-4001", "Ankastre Fırın", "Mutfak", 2000);
+        Klima calismaOdasiKlimasi = new Klima("AE-2002", "Duvar Tipi Klima", "Çalışma Odası", 1100);
+
+        evYoneticisi.cihazEkle(salonLambasi);
+        evYoneticisi.cihazEkle(yatakOdasiLambasi);
+        evYoneticisi.cihazEkle(salonKlimasi);
+        evYoneticisi.cihazEkle(camasirMakinesi);
+        evYoneticisi.cihazEkle(ankastreFirin);
+        evYoneticisi.cihazEkle(calismaOdasiKlimasi);
+
+        System.out.println("Oluşturulan toplam cihaz sayısı: " + Cihaz.getCihazSayaci());
+        System.out.println("--------------------------------------------------");
+
+        //Adım: Aynı seri numaralı cihaz ekleme denemesi ve == ile equals karşılaştırması
+        AkilliLamba kopyaLamba = new AkilliLamba("AE-1001", "Yedek Lamba", "Koridor", 50);
+        System.out.println("Aynı seri numaralı nesneler için (==) sonucu: " + (salonLambasi == kopyaLamba));
+        System.out.println("Aynı seri numaralı nesneler için (equals) sonucu: " + salonLambasi.equals(kopyaLamba));
+
+        try {
+            evYoneticisi.cihazEkle(kopyaLamba);
+        } catch (IllegalArgumentException hata) {
+            System.out.println("Yakalanan Ekleme Hatası: " + hata.getMessage());
+        }
+        System.out.println("--------------------------------------------------");
+
+        //Adım: Cihazları sırayla açma ve AsiriYukException yakalama (3500 W sınırı)
+        String[] acilacakSeriNolar = {"AE-1001", "AE-2001", "AE-3001", "AE-4001", "AE-2002"};
+        for (String seriNo : acilacakSeriNolar) {
+            try {
+                evYoneticisi.cihazAc(seriNo);
+                System.out.println(seriNo + " seri numaralı cihaz açıldı. Güncel toplam güç: " + evYoneticisi.acikCihazlarinToplamGucu() + " W");
+            } catch (AsiriYukException hata) {
+                System.out.println("Aşırı Yük Uyarısı: " + hata.getMessage());
+            }
+        }
+        System.out.println("--------------------------------------------------");
+
+        //Adım: Klimayı kapatıp sıcaklık ayarlama  ve açıp tekrar deneme
+        salonKlimasi.kapat();
+        System.out.println("Durum 1 - Klima kapalıyken sıcaklık ayarı:");
+        try {
+            salonKlimasi.sicaklikAyarla(22);
+        } catch (CihazKapaliException hata) {
+            System.out.println("Yakalanan Sıcaklık Hatası: " + hata.getMessage());
+        } finally {
+            System.out.println("İşlem günlüğe yazıldı.");
+        }
+
+        System.out.println("\nDurum 2 - Klima açıkken sıcaklık ayarı:");
+        try {
+            evYoneticisi.cihazAc(salonKlimasi.getSeriNo());
+            salonKlimasi.sicaklikAyarla(22);
+            System.out.println("Klima sıcaklığı başarıyla " + salonKlimasi.getSicaklik() + "°C yapıldı.");
+        } catch (CihazKapaliException | AsiriYukException hata) {
+            System.out.println("Hata: " + hata.getMessage());
+        } finally {
+            System.out.println("İşlem günlüğe yazıldı.");
+        }
+        System.out.println("--------------------------------------------------");
+
+        //Geçersiz parlaklık değeri verip GecersizDegerException yakalama
+        try {
+            salonLambasi.setParlaklik(150);
+        } catch (GecersizDegerException hata) {
+            System.out.println("Yakalanan Değer Hatası: " + hata.getMessage());
+        }
+        System.out.println("--------------------------------------------------");
+
+        //Adım: SicaklikAyarlanabilir dizisi ve tek döngüde sıcaklık ayarı
+        // (salonKlimasi şu an açık, ankastreFirin aşırı yükten dolayı kapalı kalmıştı)
+        SicaklikAyarlanabilir[] sicaklikCihazlari = {salonKlimasi, ankastreFirin};
+        System.out.println("Sıcaklık ayarlanabilir cihazlar döngü ile güncelleniyor:");
+        for (SicaklikAyarlanabilir cihaz : sicaklikCihazlari) {
+            try {
+                int hedefSicaklik = (cihaz instanceof Firin) ? 200 : 25;
+                cihaz.sicaklikAyarla(hedefSicaklik);
+                System.out.println(((Cihaz) cihaz).getAd() + " sıcaklığı " + cihaz.getSicaklik() + "°C olarak ayarlandı.");
+            } catch (CihazKapaliException hata) {
+                System.out.println("Döngü İçi Hata Yakalandı: " + hata.getMessage());
+            }
+        }
+        System.out.println("--------------------------------------------------");
+
+        //Adım: Cihazları güce göre sıralı yazdırma
+        System.out.println("Cihazların Güce Göre Küçükten Büyüğe Sıralı Listesi:");
+        evYoneticisi.gucuneGoreSiraliYazdir();
+    }
+}
