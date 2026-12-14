@@ -1,1 +1,85 @@
+package cihaz;
 
+import hata.AsiriYukException;
+import java.util.Arrays;
+
+public class EvYoneticisi {
+    private Cihaz[] cihazlar;
+    private int cihazSayisi;
+
+    public EvYoneticisi() {
+        this.cihazlar = new Cihaz[20];
+        this.cihazSayisi = 0;
+    }
+
+    public void cihazEkle(Cihaz eklenecekCihaz) {
+        if (eklenecekCihaz == null) {
+            throw new IllegalArgumentException("Eklenecek cihaz null olamaz.");
+        }
+        if (cihazSayisi >= cihazlar.length) {
+            throw new IllegalArgumentException("Cihaz kapasitesi dolu (en fazla 20 cihaz eklenebilir).");
+        }
+        for (int indeks = 0; indeks < cihazSayisi; indeks++) {
+            if (cihazlar[indeks].equals(eklenecekCihaz)) {
+                throw new IllegalArgumentException(eklenecekCihaz.getSeriNo() + " seri numaralı cihaz sistemde zaten mevcut.");
+            }
+        }
+        cihazlar[cihazSayisi] = eklenecekCihaz;
+        cihazSayisi++;
+    }
+
+    public void cihazAc(String seriNo) throws AsiriYukException {
+        Cihaz bulunanCihaz = null;
+        for (int indeks = 0; indeks < cihazSayisi; indeks++) {
+            if (cihazlar[indeks].getSeriNo().equals(seriNo)) {
+                bulunanCihaz = cihazlar[indeks];
+                break;
+            }
+        }
+
+        if (bulunanCihaz == null) {
+            throw new IllegalArgumentException(seriNo + " seri numaralı cihaz bulunamadı.");
+        }
+
+        if (bulunanCihaz.acikMi()) {
+            return;
+        }
+
+        int mevcutToplamGuc = acikCihazlarinToplamGucu();
+        if (mevcutToplamGuc + bulunanCihaz.getGucWatt() > Cihaz.AZAMI_TOPLAM_GUC) {
+            throw new AsiriYukException(
+                    bulunanCihaz.getSeriNo() + " " + bulunanCihaz.getAd() +
+                            " açılamadı! Mevcut güç (" + mevcutToplamGuc + " W) + Cihaz gücü (" +
+                            bulunanCihaz.getGucWatt() + " W), " + Cihaz.AZAMI_TOPLAM_GUC + " W sınırını aşıyor."
+            );
+        }
+
+        bulunanCihaz.ac();
+    }
+
+    public int acikCihazlarinToplamGucu() {
+        int toplamGuc = 0;
+        for (int indeks = 0; indeks < cihazSayisi; indeks++) {
+            if (cihazlar[indeks].acikMi()) {
+                toplamGuc += cihazlar[indeks].getGucWatt();
+            }
+        }
+        return toplamGuc;
+    }
+
+    public void gucuneGoreSiraliYazdir() {
+        Cihaz[] kopyaDizi = Arrays.copyOf(cihazlar, cihazSayisi);
+        Arrays.sort(kopyaDizi);
+        for (Cihaz cihaz : kopyaDizi) {
+            System.out.println(cihaz);
+        }
+    }
+
+    public void sicaklikAyarlanabilenleriYazdir() {
+        for (int indeks = 0; indeks < cihazSayisi; indeks++) {
+            if (cihazlar[indeks] instanceof SicaklikAyarlanabilir) {
+                System.out.println(cihazlar[indeks]);
+            }
+        }
+    }
+}
